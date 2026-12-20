@@ -60,9 +60,10 @@ fn run() -> Result<ExitCode> {
     let app = cli::build_cli();
     let global_matches = app.get_matches();
 
-    let interactive_mode = io::stdout().is_terminal();
+    let stdout_is_terminal = io::stdout().is_terminal();
+    let force_color = global_matches.get_flag("force-color");
 
-    let color_mode = if global_matches.get_flag("force-color") {
+    let color_mode = if force_color {
         Some(ansi::Mode::TrueColor)
     } else {
         match global_matches
@@ -74,7 +75,7 @@ fn run() -> Result<ExitCode> {
             "8bit" => Some(ansi::Mode::Ansi8Bit),
             "off" => None,
             "auto" => {
-                if interactive_mode {
+                if stdout_is_terminal {
                     let env_color_mode = std::env::var("PASTEL_COLOR_MODE").ok();
                     match env_color_mode.as_deref() {
                         Some(mode_str) => Mode::from_mode_str(mode_str)?,
@@ -96,6 +97,13 @@ fn run() -> Result<ExitCode> {
             _ => unreachable!("Unknown --color-mode argument"),
         }
     };
+
+    // `color`, `list`, `gradient`, and the other display commands use this to
+    // choose the color panel instead of machine-readable text. A pipe stays
+    // machine-readable unless -f/--force-color is set, so
+    // `pastel -f list | less -R` shows colors without breaking
+    // `pastel color red | pastel format hex`.
+    let interactive_mode = stdout_is_terminal || force_color;
 
     let config = Config {
         padding: 2,

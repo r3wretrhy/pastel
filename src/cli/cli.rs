@@ -511,7 +511,7 @@ pub fn build_cli() -> Command {
                 .short('f')
                 .long("force-color")
                 .action(ArgAction::SetTrue)
-                .help("Alias for --mode=24bit")
+                .help("Force 24-bit color output, even if stdout is not a terminal")
         )
         .arg(
             Arg::new("color-picker")
